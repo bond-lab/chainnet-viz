@@ -203,6 +203,13 @@ function startSimulation(nodesData, linksData, svg) {
 
 
       simulation.on("tick", () => {
+        // Constrain nodes to stay within the SVG boundaries
+        const padding = 10;
+        nodesData.forEach(d => {
+            d.x = Math.max(boxWidth / 2 + padding, Math.min(width - boxWidth / 2 - padding, d.x));
+            d.y = Math.max(boxHeight / 2 + padding, Math.min(height - boxHeight / 2 - padding, d.y));
+        });
+
         svg.selectAll(".link")
             .attr("x1", d => d.source?.x || 0)
             .attr("y1", d => d.source?.y || 0)

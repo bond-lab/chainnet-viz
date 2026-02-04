@@ -2,6 +2,32 @@
 import json
 
 
+class TestIndexPage:
+    """Tests for the home page."""
+
+    def test_index_page_loads(self, client):
+        """Test that the index page returns 200."""
+        response = client.get('/')
+        assert response.status_code == 200
+
+    def test_index_page_contains_title(self, client):
+        """Test that the page contains the expected title."""
+        response = client.get('/')
+        assert b'ChainNet Visualizer' in response.data
+
+    def test_index_page_links_to_visualizer(self, client):
+        """Test that the page links to the visualizer."""
+        response = client.get('/')
+        assert b'/chainnet' in response.data
+
+    def test_index_page_acknowledges_sources(self, client):
+        """Test that the page acknowledges data sources."""
+        response = client.get('/')
+        assert b'ChainNet' in response.data
+        assert b'ARASAAC' in response.data
+        assert b'Wordnet' in response.data or b'OMW' in response.data
+
+
 class TestChainnetPage:
     """Tests for the main visualization page."""
 

@@ -2,112 +2,110 @@
 
 {% block content %}
 
-<h3>Overview</h3>
+<div class="row">
+  <div class="col-md-8 offset-md-2">
 
-  <p>
-<a href='https://fcbond.github.io/'>
-  <ruby>
-    <rb>Francis</rb>
-    <rp>(</rp><rt>フランシス</rt><rp>)</rp>
-</ruby>
-  <ruby>
-    <rb><b>Bond</b></rb>
-    <rp>(</rp><rt>凡土</rt><rp>)</rp>
-</ruby></a>:  <strong>2024</strong> (DAS 5LAJ/6LAJ)
+    <h1 class="text-center mb-4">ChainNet Visualizer</h1>
 
-<p>Monday
-  13:15-14:45,
-  <a href='https://mapy.upol.cz/en?prac=64'>Room 2.404 tř. Svobody 26,
-  779 00 Olomouc</a>
+    <p class="lead text-center">
+      An interactive tool for exploring metaphors and metonyms in English.
+    </p>
 
+    <div class="text-center my-4">
+      <a href="{{ url_for('main.chainnet') }}" class="btn btn-primary btn-lg">
+        Launch Visualizer
+      </a>
+    </div>
 
-<p>This course is an introduction to the linguistics of East and Southeast Asian languages. The course has the following objectives:
+    <hr>
 
-<ul>
-<li>The course introduces the largest language groups and the context in which they are spoken and introduces students to basic literature.
-<li>Part of the course will be work with texts from several Asian languages, as well as the collection and analysis of own data.
-</ul>
+    <h3>About</h3>
 
-<p>After completing the course, students will be able to distinguish and compare language groups in this area. Furthermore, they will be able to understand the current relationships between language groups, and between official and regional or tribal languages. Students will systematically study one grammatical or linguistic phenomenon in the selected language or languages ​​in this area and will write a seminar paper about it, in which they will demonstrate both knowledge of specialist literature and the ability to analyze and describe the selected phenomenon.
+    <p>
+      This tool visualizes semantic relationships between word senses,
+      specifically <strong>metaphors</strong> and <strong>metonyms</strong>.
+      These are types of regular polysemy &mdash; systematic patterns where
+      words extend their meanings in predictable ways.
+    </p>
 
-<p>Seminar work can be developed individually or in groups so that it is clear which part each student is responsible for. In the last week, students prepare a short informative presentation about their work for their colleagues.
+    <ul>
+      <li><strong>Metaphor</strong> (shown in <span style="color: #9B30FF;">purple</span>):
+        A meaning extension based on similarity. For example, <em>mouth</em>
+        (body part) → <em>mouth</em> (of a river).</li>
+      <li><strong>Metonymy</strong> (shown in <span style="color: #FE6F5E;">orange</span>):
+        A meaning extension based on association. For example, <em>chestnut</em>
+        (tree) → <em>chestnut</em> (nut from that tree).</li>
+    </ul>
 
+    <h3>How to Use</h3>
 
-<h3 class="text-center">Course Table of Contents</h3>
-<table class="table table-striped table-hover">
-    <thead class="thead-light">
-        <tr>
-            <th scope="col">Week</th>
-            <th scope="col">Date</th>
-            <th scope="col">Topic</th>
-            <th scope="col">Other</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for key, week in weeks.items() %}
-        <tr>
-            <td>{{ loop.index }}</td>
-            <td>{{ week.date }}</td>
-            <td><a href="{{ url_for('week', week_key=key) }}">{{ week.title }}</a></td>
-            <td>{{ week.other if week.other else '' }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+    <ol>
+      <li>Go to the <a href="{{ url_for('main.chainnet') }}">visualizer</a></li>
+      <li>Enter a word (lemma) in the search box</li>
+      <li>Click "Fetch" to see its semantic network</li>
+      <li>Nodes show word senses with definitions and pictograms</li>
+      <li>Arrows show metaphorical or metonymic relationships</li>
+      <li>Click on a node to see more details</li>
+      <li>Drag nodes to rearrange the layout</li>
+    </ol>
 
-<h3>Readings and Resources</h3>
+    <p>Try words like:
+      <a href="{{ url_for('main.chainnet') }}?lemma=chestnut">chestnut</a>,
+      <a href="{{ url_for('main.chainnet') }}?lemma=cherry">cherry</a>,
+      <a href="{{ url_for('main.chainnet') }}?lemma=dog">dog</a>,
+      <a href="{{ url_for('main.chainnet') }}?lemma=chicken">chicken</a>
+    </p>
 
+    <hr>
 
-<p>These give authoritative overviews of language families, their
-distribution, scripts, Asian Englishes.
-  
-<ul>
-  <li>Kingsley Bolton, Werner Botha, Andy Kirkpatrick (Eds.). (2020).
-    <i>The Handbook of Asian Englishes</i>.
-    Wiley, {{doi('10.1002/9781118791882')}}
-  </li>
-  <li>Florian Coulmas(1999). <i>The Blackwell Encyclopedia of Writing Systems</i>. Oxford, UK: Blackwell Publishers.
-{{doi('10.1002/9781118932667')}}
-  </li>
-  <li>Alexander R. Coupe, František Kratochvíl (2020). Asia before English. In K. Bolton, W. Botha, & A. Kirkpatrick (Eds.), <i>The Handbook of Asian Englishes</i> (pp. 31-59). 
-{{doi('10.1002/9781118791882.ch2')}}
-  </li>
-  <li>Enfield, N. J. (2018). Mainland Southeast Asian Languages.  In: Mainland Southeast Asian Languages: A Concise Typological Introduction. Cambridge University Press; 2018:i-ii.
-{{doi('10.1017/9781139019552')}}
-  </li>
-  <li>Cliff Goddard (2005). <i>The Languages of East and Southeast Asia: An Introduction</i>. Oxford, UK: Oxford University Press.
-ISBN: 9780199248605')}}
+    <h3>Data Sources</h3>
 
-  </li>
- <li>Yu Li (2019). <i>The Chinese Writing System in Asia: An Interdisciplinary Perspective (1st ed.)</i>. Routledge. {{doi('10.4324/9780429345333')}}
- </ul>
+    <p>This visualization is built on several linguistic resources:</p>
 
+    <ul>
+      <li>
+        <strong><a href="https://github.com/rowanhm/ChainNet">ChainNet</a></strong>
+        &mdash; A database of regular polysemy patterns in English, created by
+        Rowan Hall Maudslay and colleagues. ChainNet maps metaphorical and
+        metonymic relationships between WordNet senses.
+        <br>
+        <small class="text-muted">
+          Hall Maudslay, R., Pimentel, T., Cotterell, R., & Teufel, S. (2024).
+          ChainNet: Structured Metaphor and Metonymy in WordNet.
+        </small>
+      </li>
+      <li>
+        <strong><a href="https://omwn.org/">Open Multilingual Wordnet</a></strong>
+        &mdash; Provides sense definitions, synonyms, and semantic relationships.
+        Based on Princeton WordNet.
+        <br>
+        <small class="text-muted">
+          Bond, F., & Paik, K. (2012). A survey of wordnets and their licenses.
+          <em>Proceedings of GWC 2012</em>.
+        </small>
+      </li>
+      <li>
+        <strong><a href="https://arasaac.org/">ARASAAC</a></strong>
+        &mdash; Pictographic symbols used to illustrate word senses.
+        Created by the Aragonese Centre for Augmentative and Alternative Communication.
+        <br>
+        <small class="text-muted">
+          Pictograms by Sergio Palao for ARASAAC, licensed under
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.
+        </small>
+      </li>
+    </ul>
 
-<h3>Assessment</h3>
+    <hr>
 
-<p>The prerequisites for successful completion are the following:
+    <h3>Source Code</h3>
 
-<ul>
-  <li> Regular attendance and active participation in class
-  <li> Presentation on a minority language 
-  <li> Random notes (6 observations of things related to the course topic that surprised you in the discussion forum)
-  <li> Presentation on the chosen topic (final week)
-  <li> Seminar paper on the chosen topic (range 5-8 pages)
-</ul>
+    <p>
+      This project is open source:
+      <a href="https://github.com/bond-lab/chainnet-viz">github.com/bond-lab/chainnet-viz</a>
+    </p>
 
-<h3>Acknowledgements</h3>
+  </div>
+</div>
 
-<li> Course borrows heavily from materials from František Kratochvíl and the book Goddard (2005).
-<li> Favicon Icon <a href="https://www.freepik.com/search">by UIcons</a>
-
-<hr>
-  
-<p>Source code for this course available
-here <a href='https://github.com/bond-lab/Linguistics-of-Asian-Languages'>https://github.com/bond-lab/Linguistics-of-Asian-Languages</a>
-under
-a <a href='https://creativecommons.org/licenses/by/4.0/'>Creative
-Commons Attribution 4.0 International Licence &mdash; CC BY 4.0</a>.
-
-
-  
 {% endblock %}

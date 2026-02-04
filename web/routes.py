@@ -94,6 +94,12 @@ def sense_data(sense_id):
     return jsonify(data)
 
 
+@bp.route('/')
+def index():
+    """Render the home page."""
+    return render_template('index.html')
+
+
 @bp.route('/chainnet')
 def chainnet():
     """Render the main visualization page."""
