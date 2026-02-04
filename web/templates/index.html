@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h3>Overview</h3>
+
+  <p>
+<a href='https://fcbond.github.io/'>
+  <ruby>
+    <rb>Francis</rb>
+    <rp>(</rp><rt>フランシス</rt><rp>)</rp>
+</ruby>
+  <ruby>
+    <rb><b>Bond</b></rb>
+    <rp>(</rp><rt>凡土</rt><rp>)</rp>
+</ruby></a>:  <strong>2024</strong> (DAS 5LAJ/6LAJ)
+
+<p>Monday
+  13:15-14:45,
+  <a href='https://mapy.upol.cz/en?prac=64'>Room 2.404 tř. Svobody 26,
+  779 00 Olomouc</a>
+
+
+<p>This course is an introduction to the linguistics of East and Southeast Asian languages. The course has the following objectives:
+
+<ul>
+<li>The course introduces the largest language groups and the context in which they are spoken and introduces students to basic literature.
+<li>Part of the course will be work with texts from several Asian languages, as well as the collection and analysis of own data.
+</ul>
+
+<p>After completing the course, students will be able to distinguish and compare language groups in this area. Furthermore, they will be able to understand the current relationships between language groups, and between official and regional or tribal languages. Students will systematically study one grammatical or linguistic phenomenon in the selected language or languages ​​in this area and will write a seminar paper about it, in which they will demonstrate both knowledge of specialist literature and the ability to analyze and describe the selected phenomenon.
+
+<p>Seminar work can be developed individually or in groups so that it is clear which part each student is responsible for. In the last week, students prepare a short informative presentation about their work for their colleagues.
+
+
+<h3 class="text-center">Course Table of Contents</h3>
+<table class="table table-striped table-hover">
+    <thead class="thead-light">
+        <tr>
+            <th scope="col">Week</th>
+            <th scope="col">Date</th>
+            <th scope="col">Topic</th>
+            <th scope="col">Other</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for key, week in weeks.items() %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ week.date }}</td>
+            <td><a href="{{ url_for('week', week_key=key) }}">{{ week.title }}</a></td>
+            <td>{{ week.other if week.other else '' }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<h3>Readings and Resources</h3>
+
+
+<p>These give authoritative overviews of language families, their
+distribution, scripts, Asian Englishes.
+  
+<ul>
+  <li>Kingsley Bolton, Werner Botha, Andy Kirkpatrick (Eds.). (2020).
+    <i>The Handbook of Asian Englishes</i>.
+    Wiley, {{doi('10.1002/9781118791882')}}
+  </li>
+  <li>Florian Coulmas(1999). <i>The Blackwell Encyclopedia of Writing Systems</i>. Oxford, UK: Blackwell Publishers.
+{{doi('10.1002/9781118932667')}}
+  </li>
+  <li>Alexander R. Coupe, František Kratochvíl (2020). Asia before English. In K. Bolton, W. Botha, & A. Kirkpatrick (Eds.), <i>The Handbook of Asian Englishes</i> (pp. 31-59). 
+{{doi('10.1002/9781118791882.ch2')}}
+  </li>
+  <li>Enfield, N. J. (2018). Mainland Southeast Asian Languages.  In: Mainland Southeast Asian Languages: A Concise Typological Introduction. Cambridge University Press; 2018:i-ii.
+{{doi('10.1017/9781139019552')}}
+  </li>
+  <li>Cliff Goddard (2005). <i>The Languages of East and Southeast Asia: An Introduction</i>. Oxford, UK: Oxford University Press.
+ISBN: 9780199248605')}}
+
+  </li>
+ <li>Yu Li (2019). <i>The Chinese Writing System in Asia: An Interdisciplinary Perspective (1st ed.)</i>. Routledge. {{doi('10.4324/9780429345333')}}
+ </ul>
+
+
+<h3>Assessment</h3>
+
+<p>The prerequisites for successful completion are the following:
+
+<ul>
+  <li> Regular attendance and active participation in class
+  <li> Presentation on a minority language 
+  <li> Random notes (6 observations of things related to the course topic that surprised you in the discussion forum)
+  <li> Presentation on the chosen topic (final week)
+  <li> Seminar paper on the chosen topic (range 5-8 pages)
+</ul>
+
+<h3>Acknowledgements</h3>
+
+<li> Course borrows heavily from materials from František Kratochvíl and the book Goddard (2005).
+<li> Favicon Icon <a href="https://www.freepik.com/search">by UIcons</a>
+
+<hr>
+  
+<p>Source code for this course available
+here <a href='https://github.com/bond-lab/Linguistics-of-Asian-Languages'>https://github.com/bond-lab/Linguistics-of-Asian-Languages</a>
+under
+a <a href='https://creativecommons.org/licenses/by/4.0/'>Creative
+Commons Attribution 4.0 International Licence &mdash; CC BY 4.0</a>.
+
+
+  
+{% endblock %}

@@ -1,0 +1,17 @@
+appdirs
+black
+click
+Flask
+isort
+itsdangerous
+Jinja2
+MarkupSafe
+pathspec
+regex
+typed-ast
+typing-extensions
+Werkzeug==3.0.6
+
+GUnicorn
+### for wordnet
+wn
