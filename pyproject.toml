@@ -27,7 +27,7 @@ installer = "uv"
 
 [tool.hatch.envs.default.scripts]
 serve = "gunicorn -w 4 wsgi:app"
-dev = "flask --app web run --debug"
+dev = "gunicorn -w 1 --reload wsgi:app"
 setup = "bash setup.sh"
 
 [tool.hatch.envs.test]

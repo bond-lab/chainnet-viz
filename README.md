@@ -52,12 +52,15 @@ You can obtain this from the [ARASAAC API](https://arasaac.org/developers/api).
 hatch run dev
 ```
 
-Or with gunicorn:
+This runs gunicorn with auto-reload on code changes. Visit http://localhost:8000/chainnet
+
+### Production
+
 ```bash
 hatch run serve
 ```
 
-Then visit http://localhost:8000/chainnet (gunicorn) or http://localhost:5000/chainnet (dev)
+Runs gunicorn with 4 workers. Visit http://localhost:8000/chainnet
 
 ### Production Deployment
 
