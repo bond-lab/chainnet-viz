@@ -10,6 +10,17 @@ ChainNet-Viz provides an interactive visualization of semantic relationships (me
 - **Open Multilingual Wordnet (OMW)** - For sense definitions and relationships
 - **ARASAAC** - Pictograms to illustrate word senses
 
+## Requirements
+
+- Python 3.8+
+- [hatch](https://hatch.pypa.io/) (recommended) or pip
+- [uv](https://github.com/astral-sh/uv) (optional, for faster installs)
+
+Install hatch:
+```bash
+pip install hatch
+```
+
 ## Setup
 
 ### Quick Start
@@ -33,52 +44,36 @@ etc/arasaac/en.json
 
 You can obtain this from the [ARASAAC API](https://arasaac.org/developers/api).
 
-### Manual Setup
-
-```bash
-# Create virtual environment
-python3 -m venv .venv
-source .venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Clone ChainNet data
-mkdir -p etc
-git clone https://github.com/rowanhm/ChainNet.git etc/ChainNet
-
-# Download WordNet data
-python3 -c "import wn; wn.download('omw-en:1.4'); wn.download('omw-en31:1.4')"
-
-# Generate JSON files
-cd scripts
-python3 cn2omw.py
-python3 ara2omw.py  # requires ARASAAC data
-cd ..
-
-# Copy to instance directory
-cp chain-net-omw.json araasac-ili.json instance/
-```
-
 ## Running
 
 ### Development
 
 ```bash
-./run.sh
+hatch run dev
 ```
 
-Or manually:
+Or with gunicorn:
 ```bash
-source .venv/bin/activate
-gunicorn -w 4 wsgi:app
+hatch run serve
 ```
 
-Then visit http://localhost:8000/chainnet
+Then visit http://localhost:8000/chainnet (gunicorn) or http://localhost:5000/chainnet (dev)
 
 ### Production Deployment
 
 For Apache with mod_wsgi, use `chainnet.wsgi`.
+
+## Testing
+
+Run the test suite:
+```bash
+hatch run test:run
+```
+
+Run with coverage:
+```bash
+hatch run test:cov
+```
 
 ## Project Structure
 
@@ -93,14 +88,14 @@ chainnet-viz/
 ├── scripts/                # Data processing scripts
 │   ├── cn2omw.py           # Convert ChainNet to OMW format
 │   └── ara2omw.py          # Convert ARASAAC to OMW format
+├── tests/                  # Test suite
 ├── web/                    # Flask application
 │   ├── __init__.py
 │   ├── routes.py
 │   ├── static/
 │   └── templates/
+├── pyproject.toml          # Project configuration (hatch)
 ├── setup.sh                # Setup script
-├── run.sh                  # Run script
-├── requirements.txt
 └── wsgi.py
 ```
 
