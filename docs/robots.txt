@@ -1,0 +1,6 @@
+# ChainNet Visualizer
+# Allow indexing of main pages, but discourage excessive crawling
+
+User-agent: *
+Allow: /
+Crawl-delay: 10

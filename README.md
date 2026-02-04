@@ -2,114 +2,82 @@
 
 A web application to visualize metaphors and metonyms from [ChainNet](https://github.com/rowanhm/ChainNet), with pictogram illustrations from [ARASAAC](https://arasaac.org/).
 
+**Live demo:** [https://bond-lab.github.io/chainnet-viz/](https://bond-lab.github.io/chainnet-viz/)
+
 ## Overview
 
 ChainNet-Viz provides an interactive visualization of semantic relationships (metaphors and metonyms) between word senses. It uses:
 
 - **ChainNet** - A database of regular polysemy patterns in English
-- **Open Multilingual Wordnet (OMW)** - For sense definitions and relationships
+- **Open English WordNet** - For sense definitions and relationships (via [en-word.net](https://en-word.net/) API)
 - **ARASAAC** - Pictograms to illustrate word senses
-
-## Requirements
-
-- Python 3.8+
-- [hatch](https://hatch.pypa.io/) (recommended) or pip
-- [uv](https://github.com/astral-sh/uv) (optional, for faster installs)
-
-Install hatch:
-```bash
-pip install hatch
-```
 
 ## Setup
 
-### Quick Start
+### For GitHub Pages (Static Version)
+
+The `docs/` folder contains a static version that runs entirely in the browser:
 
 ```bash
-./setup.sh
+# Clone ChainNet data
+mkdir -p etc
+git clone https://github.com/rowanhm/ChainNet.git etc/ChainNet
+
+# Build static JSON files
+python3 scripts/build_static.py
 ```
 
-This script will:
-1. Clone the ChainNet repository into `etc/ChainNet/`
-2. Set up a Python virtual environment
-3. Download required WordNet data
-4. Run conversion scripts to generate the JSON data files
+Then enable GitHub Pages in your repository settings, pointing to the `docs/` folder.
 
-### ARASAAC Data (Optional)
+### Local Development
 
-For pictogram support, download the ARASAAC pictogram data and place it at:
-```
-etc/arasaac/en.json
-```
-
-You can obtain this from the [ARASAAC API](https://arasaac.org/developers/api).
-
-## Running
-
-### Development
+To test locally:
 
 ```bash
-hatch run dev
+cd docs
+python3 -m http.server 8000
 ```
 
-This runs gunicorn with auto-reload on code changes. Visit http://localhost:8000/chainnet
-
-### Production
-
-```bash
-hatch run serve
-```
-
-Runs gunicorn with 4 workers. Visit http://localhost:8000/chainnet
-
-### Production Deployment
-
-For Apache with mod_wsgi, use `chainnet.wsgi`.
-
-## Testing
-
-Run the test suite:
-```bash
-hatch run test:run
-```
-
-Run with coverage:
-```bash
-hatch run test:cov
-```
+Then visit http://localhost:8000/
 
 ## Project Structure
 
 ```
 chainnet-viz/
+├── docs/                   # Static site for GitHub Pages
+│   ├── index.html          # Home page
+│   ├── chainnet.html       # Visualizer page
+│   ├── data/
+│   │   ├── chainnet.json   # ChainNet metaphor/metonymy data
+│   │   └── araasac-ili.json # ARASAAC pictogram mappings
+│   ├── js/
+│   │   ├── graph.js        # D3.js visualization
+│   │   └── helpers.js      # Utility functions
+│   └── css/
 ├── etc/                    # External data (gitignored)
-│   ├── ChainNet/           # ChainNet repository
-│   └── arasaac/            # ARASAAC pictogram data
-├── instance/               # Flask instance data
-│   ├── chain-net-omw.json  # Processed ChainNet data
-│   └── araasac-ili.json    # Processed ARASAAC mappings
-├── scripts/                # Data processing scripts
-│   ├── cn2omw.py           # Convert ChainNet to OMW format
-│   └── ara2omw.py          # Convert ARASAAC to OMW format
-├── tests/                  # Test suite
-├── web/                    # Flask application
-│   ├── __init__.py
-│   ├── routes.py
-│   ├── static/
-│   └── templates/
-├── pyproject.toml          # Project configuration (hatch)
-├── setup.sh                # Setup script
-└── wsgi.py
+│   └── ChainNet/           # ChainNet repository
+├── scripts/
+│   └── build_static.py     # Build static JSON files
+└── README.md
 ```
 
-## API Endpoints
+## API Endpoints (en-word.net)
 
-- `GET /chainnet` - Main visualization page
-- `GET /api/lemma/<lemma>` - Get metaphor/metonymy links for a lemma
-- `GET /api/sense/<sense_id>` - Get sense details (definition, synonyms, pictogram)
+The static version calls the [Open English WordNet](https://en-word.net/) API:
+
+- `https://en-word.net/json/lemma/{word}` - Get all synsets for a lemma
+- `https://en-word.net/json/ili/{ili}` - Get synset by ILI
+
+## Data Sources
+
+- **ChainNet**: Hall Maudslay, R., Pimentel, T., Cotterell, R., & Teufel, S. (2024). ChainNet: Structured Metaphor and Metonymy in WordNet.
+- **Open English WordNet**: McCrae, J. P., Fellbaum, C., & Cimiano, P. (2017). Publishing and Linking WordNet using lemon and RDF.
+- **ARASAAC**: Pictograms by Sergio Palao, licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+## Flask Version
+
+A Flask-based version with a Python backend is available on the `flask-version` branch.
 
 ## License
 
-ChainNet data is subject to its own license. See [ChainNet repository](https://github.com/rowanhm/ChainNet) for details.
-
-ARASAAC pictograms are licensed under [CC BY-NC-SA](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+MIT License. See data sources above for their respective licenses.

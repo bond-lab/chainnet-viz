@@ -1,7 +1,10 @@
 build
-data
+/data
 etc
 *.log
+
+# Allow docs/data for GitHub Pages
+!docs/data/
 
 
 slides/*.aux

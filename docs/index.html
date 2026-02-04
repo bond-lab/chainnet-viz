@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChainNet Visualizer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <nav class="navbar navbar-expand-lg navbar-light bg-light">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="index.html">ChainNet Visualizer</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="index.html">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="chainnet.html">Visualizer</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="https://github.com/rowanhm/ChainNet">ChainNet</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4 flex-grow-1">
+        <div class="row">
+            <div class="col-md-8 offset-md-2">
+
+                <h1 class="text-center mb-4">ChainNet Visualizer</h1>
+
+                <p class="lead text-center">
+                    An interactive tool for exploring metaphors and metonyms in English.
+                </p>
+
+                <div class="text-center my-4">
+                    <a href="chainnet.html" class="btn btn-primary btn-lg">
+                        Launch Visualizer
+                    </a>
+                </div>
+
+                <hr>
+
+                <h3>About</h3>
+
+                <p>
+                    This tool visualizes semantic relationships between word senses,
+                    specifically <strong>metaphors</strong> and <strong>metonyms</strong>.
+                    These are types of regular polysemy &mdash; systematic patterns where
+                    words extend their meanings in predictable ways.
+                </p>
+
+                <ul>
+                    <li><strong>Metaphor</strong> (shown in <span style="color: #9B30FF;">purple</span>):
+                        A meaning extension based on similarity. For example, <em>mouth</em>
+                        (body part) → <em>mouth</em> (of a river).</li>
+                    <li><strong>Metonymy</strong> (shown in <span style="color: #FE6F5E;">orange</span>):
+                        A meaning extension based on association. For example, <em>chestnut</em>
+                        (tree) → <em>chestnut</em> (nut from that tree).</li>
+                </ul>
+
+                <h3>How to Use</h3>
+
+                <ol>
+                    <li>Go to the <a href="chainnet.html">visualizer</a></li>
+                    <li>Enter a word (lemma) in the search box</li>
+                    <li>Click "Fetch" to see its semantic network</li>
+                    <li>Nodes show word senses with definitions and pictograms</li>
+                    <li>Arrows show metaphorical or metonymic relationships</li>
+                    <li>Drag nodes to rearrange the layout</li>
+                </ol>
+
+                <p>Try words like:
+                    <a href="chainnet.html?lemma=chestnut">chestnut</a>,
+                    <a href="chainnet.html?lemma=cherry">cherry</a>,
+                    <a href="chainnet.html?lemma=dog">dog</a>,
+                    <a href="chainnet.html?lemma=chicken">chicken</a>
+                </p>
+
+                <hr>
+
+                <h3>Data Sources</h3>
+
+                <p>This visualization is built on several linguistic resources:</p>
+
+                <ul>
+                    <li>
+                        <strong><a href="https://github.com/rowanhm/ChainNet">ChainNet</a></strong>
+                        &mdash; A database of regular polysemy patterns in English, created by
+                        Rowan Hall Maudslay and colleagues.
+                        <br>
+                        <small class="text-muted">
+                            Hall Maudslay, R., Pimentel, T., Cotterell, R., & Teufel, S. (2024).
+                            ChainNet: Structured Metaphor and Metonymy in WordNet.
+                        </small>
+                    </li>
+                    <li>
+                        <strong><a href="https://en-word.net/">Open English WordNet</a></strong>
+                        &mdash; Provides sense definitions and synonyms via their JSON API.
+                        <br>
+                        <small class="text-muted">
+                            McCrae, J. P., Fellbaum, C., & Cimiano, P. (2017).
+                            Publishing and Linking WordNet using lemon and RDF.
+                        </small>
+                    </li>
+                    <li>
+                        <strong><a href="https://arasaac.org/">ARASAAC</a></strong>
+                        &mdash; Pictographic symbols used to illustrate word senses.
+                        <br>
+                        <small class="text-muted">
+                            Pictograms by Sergio Palao for ARASAAC, licensed under
+                            <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.
+                        </small>
+                    </li>
+                </ul>
+
+                <hr>
+
+                <h3>Source Code</h3>
+
+                <p>
+                    This project is open source:
+                    <a href="https://github.com/bond-lab/chainnet-viz">github.com/bond-lab/chainnet-viz</a>
+                </p>
+
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-light text-center py-3 mt-auto">
+        <div class="container">
+            <small class="text-muted">
+                Data from <a href="https://github.com/rowanhm/ChainNet">ChainNet</a>,
+                <a href="https://en-word.net/">OEWN</a>, and
+                <a href="https://arasaac.org/">ARASAAC</a>
+            </small>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js" integrity="sha384-IQsoLXl5PILFhosVNubq5LC7Qb9DXgDA9i+tQ8Zj3iwWAwPtgFTxbJ8NT4GN1R8p" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.min.js" integrity="sha384-cVKIPhGWiC2Al4u+LWgxfKTRIcfu0JTxR+EQDz/bgldoEyl4H0zUF0QKbrJ0EcQF" crossorigin="anonymous"></script>
+</body>
+</html>
