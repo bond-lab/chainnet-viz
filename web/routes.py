@@ -1,35 +1,45 @@
 """Route declaration."""
-from flask import current_app as app
-from flask import render_template, g
-from flask import jsonify
+from flask import Blueprint, render_template, g, jsonify, current_app
 import json
 import wn
 
-# Load the metaphor links
-with open(app.instance_path + '/chain-net-omw.json') as f:
-    cn = json.load(f)
-with open(app.instance_path + '/araasac-ili.json') as f:
-    ara = json.load(f)
+bp = Blueprint('main', __name__)
 
-# Load the database in the global context (Flask `g` object)
-@app.before_request
+# Data will be loaded on first request
+cn = None
+ara = None
+
+
+def load_data():
+    """Load data files on first request."""
+    global cn, ara
+    if cn is None:
+        with open(current_app.instance_path + '/chain-net-omw.json') as f:
+            cn = json.load(f)
+    if ara is None:
+        with open(current_app.instance_path + '/araasac-ili.json') as f:
+            ara = json.load(f)
+
+
+@bp.before_app_request
 def before_request():
-    # Set up wn access if it's not already initialized for the current request
+    """Set up wn access and load data if needed."""
+    load_data()
     if 'ewn' not in g:
-        g.ewn = wn #.Wordnet(lexicon='omw-en:1.4')
+        g.ewn = wn
 
-# Close the connection after each request
-@app.teardown_request
+
+@bp.teardown_app_request
 def teardown_request(exception=None):
-#    wn._db.close()  # Assuming `wn` has an internal db connection that can be closed
-    g.pop('ewn', None)  # Clean up
+    """Clean up after request."""
+    g.pop('ewn', None)
 
 
 def get_lemma_data(lemma, lang='en'):
+    """Get metaphor/metonymy links for a lemma."""
     senses = set()
     links = set()
     lcn = cn[lang]
-    print(lcn[lemma])
     if lemma in lcn:
         for f in lcn[lemma]:
             senses.add(f)
@@ -41,8 +51,8 @@ def get_lemma_data(lemma, lang='en'):
 
 def get_image(ili, lemma):
     """
-    return a picture from Araasac
-    if an ili has no picture, try going up a level. 
+    Return a picture URL from ARASAAC.
+    If an ILI has no picture, try going up a level.
     """
     ara_id = ''
     if ili in ara:
@@ -53,23 +63,24 @@ def get_image(ili, lemma):
     else:
         synset = g.ewn.synsets(ili=ili)[0]
         if (hypes := synset.hypernyms()):
-            for hype in hypes:  ## take last one if many
+            for hype in hypes:
                 if hype.ili.id in ara:
                     ara_id = next(iter(ara[hype.ili.id].values()))[0]
     if ara_id:
         return f'https://static.arasaac.org/pictograms/{ara_id}/{ara_id}_300.png'
-    else:
-        return 
+    return None
 
 
-@app.route('/api/lemma/<lemma_id>')
+@bp.route('/api/lemma/<lemma_id>')
 def lemma_data(lemma_id):
+    """API endpoint for lemma data."""
     nodes, edges = get_lemma_data(lemma_id)
     return jsonify({'nodes': nodes, 'links': edges})
 
 
-@app.route('/api/sense/<sense_id>')
+@bp.route('/api/sense/<sense_id>')
 def sense_data(sense_id):
+    """API endpoint for sense data."""
     sense = g.ewn.sense(sense_id)
     synset = sense.synset()
     ili = synset.ili.id
@@ -83,7 +94,7 @@ def sense_data(sense_id):
     return jsonify(data)
 
 
-# Route to render chainnet.html
-@app.route('/chainnet')
+@bp.route('/chainnet')
 def chainnet():
+    """Render the main visualization page."""
     return render_template('chainnet.html')

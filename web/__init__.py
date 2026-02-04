@@ -6,7 +6,7 @@ def create_app():
     """Construct the core application."""
     app = Flask(__name__, template_folder="templates")
 
-    with app.app_context():
-        from . import routes
+    from . import routes
+    app.register_blueprint(routes.bp)
 
-        return app
+    return app
