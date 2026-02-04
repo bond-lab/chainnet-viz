@@ -21,6 +21,8 @@ let araasacData = null;
 // Convert ChainNet sense key format to OEWN format
 // ChainNet: word%1:13:00:: → OEWN: word%1.13.00..
 function senseKeyToOEWN(sk) {
+    // Replace :: at end with ..
+    // Replace : with .
     return sk.replace(/::/g, '..').replace(/:/g, '.');
 }
 
@@ -29,33 +31,10 @@ function lemmaFromSenseKey(sk) {
     return sk.split('%')[0];
 }
 
-// Load static data files
-async function loadData() {
-    const [chainnetResp, araasacResp] = await Promise.all([
-        fetch('data/chainnet.json'),
-        fetch('data/araasac-ili.json')
-    ]);
-    chainnetData = await chainnetResp.json();
-    araasacData = await araasacResp.json();
-}
-
-// Get lemma data from loaded chainnet
-function getLemmaData(lemma) {
-    const senses = new Set();
-    const links = [];
-
-    if (chainnetData && chainnetData[lemma]) {
-        const lemmaData = chainnetData[lemma];
-        for (const fromSk in lemmaData) {
-            senses.add(fromSk);
-            for (const toSk in lemmaData[fromSk]) {
-                senses.add(toSk);
-                links.push([fromSk, toSk, lemmaData[fromSk][toSk]]);
-            }
-        }
-    }
-
-    return { nodes: Array.from(senses), links };
+// Build OEWN URL for a sense
+function getOEWNUrl(senseKey) {
+    const lemma = lemmaFromSenseKey(senseKey);
+    return `https://en-word.net/lemma/${encodeURIComponent(lemma)}`;
 }
 
 // Cache for en-word.net API responses (localStorage)
@@ -89,26 +68,73 @@ function setCachedLemma(lemma, data) {
     }
 }
 
+// Load static data files
+async function loadData() {
+    try {
+        const [chainnetResp, araasacResp] = await Promise.all([
+            fetch('data/chainnet.json'),
+            fetch('data/araasac-ili.json')
+        ]);
+        chainnetData = await chainnetResp.json();
+        araasacData = await araasacResp.json();
+        console.log('Loaded chainnet data:', Object.keys(chainnetData).length, 'lemmas');
+        console.log('Loaded araasac data:', Object.keys(araasacData).length, 'ILIs');
+    } catch (error) {
+        console.error('Error loading data:', error);
+    }
+}
+
+// Get lemma data from loaded chainnet
+function getLemmaData(lemma) {
+    const senses = new Set();
+    const links = [];
+
+    if (chainnetData && chainnetData[lemma]) {
+        const lemmaData = chainnetData[lemma];
+        for (const fromSk in lemmaData) {
+            senses.add(fromSk);
+            for (const toSk in lemmaData[fromSk]) {
+                senses.add(toSk);
+                links.push([fromSk, toSk, lemmaData[fromSk][toSk]]);
+            }
+        }
+    }
+
+    return { nodes: Array.from(senses), links };
+}
+
 // Fetch sense data from en-word.net (with caching)
 async function fetchSenseData(senseKey) {
     const lemma = lemmaFromSenseKey(senseKey);
     const oewnSenseKey = senseKeyToOEWN(senseKey);
+
+    console.log(`Looking for sense key: ${senseKey} -> ${oewnSenseKey}`);
 
     try {
         // Check cache first
         let synsets = getCachedLemma(lemma);
 
         if (!synsets) {
+            console.log(`Fetching from en-word.net: ${lemma}`);
             const response = await fetch(`https://en-word.net/json/lemma/${encodeURIComponent(lemma)}`);
-            if (!response.ok) return null;
+            if (!response.ok) {
+                console.error(`API error for ${lemma}:`, response.status);
+                return null;
+            }
             synsets = await response.json();
             setCachedLemma(lemma, synsets);
+            console.log(`Got ${synsets.length} synsets for ${lemma}`);
         }
 
         // Find the synset with matching sense key
         for (const synset of synsets) {
             for (const lemmaEntry of synset.lemmas) {
+                // Log all sense keys for debugging
+                if (lemmaEntry.lemma === lemma) {
+                    console.log(`  Comparing: ${lemmaEntry.sense_key} vs ${oewnSenseKey}`);
+                }
                 if (lemmaEntry.sense_key === oewnSenseKey) {
+                    console.log(`  MATCH found!`);
                     return {
                         definition: synset.definition,
                         synonyms: synset.lemmas.map(l => l.lemma),
@@ -118,6 +144,7 @@ async function fetchSenseData(senseKey) {
                 }
             }
         }
+        console.log(`  No match found for ${oewnSenseKey}`);
     } catch (error) {
         console.error('Error fetching sense data:', error);
     }
@@ -222,7 +249,12 @@ function createNodesAndLinks(svg, data) {
         .data(nodesData)
         .enter()
         .append("g")
-        .attr("class", "node-group");
+        .attr("class", "node-group")
+        .style("cursor", "pointer")
+        .on("click", function(event, d) {
+            // Open OEWN page for this lemma
+            window.open(getOEWNUrl(d.id), '_blank');
+        });
 
     node.append("rect")
         .attr("width", boxWidth)
@@ -255,12 +287,28 @@ function createNodesAndLinks(svg, data) {
         group.select(".loading-text").remove();
 
         if (!senseData) {
+            // Show sense key info when no data found
+            const lemma = lemmaFromSenseKey(d.id);
+            const senseInfo = d.id.split('%')[1] || '';
             group.append("text")
                 .attr("text-anchor", "middle")
-                .attr("y", 5)
+                .attr("y", -10)
+                .attr("fill", "#333")
+                .attr("font-weight", "bold")
+                .attr("font-size", 12)
+                .text(lemma);
+            group.append("text")
+                .attr("text-anchor", "middle")
+                .attr("y", 10)
                 .attr("fill", "#999")
+                .attr("font-size", 9)
+                .text(senseInfo);
+            group.append("text")
+                .attr("text-anchor", "middle")
+                .attr("y", 30)
+                .attr("fill", "#666")
                 .attr("font-size", 10)
-                .text(lemmaFromSenseKey(d.id));
+                .text("(click for OEWN)");
             return;
         }
 
