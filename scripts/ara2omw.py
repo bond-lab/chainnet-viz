@@ -6,11 +6,11 @@ wn3=wn.Wordnet(lexicon='omw-en:1.4')
 wn31=wn.Wordnet(lexicon='omw-en31:1.4')
 
 
-cndir = '.' #Chainnet directory
+cndir = '..' #Chainnet-viz root directory
 
 lang = 'en'
 
-with open(f'{cndir}/data/{lang}.json') as f:
+with open(f'{cndir}/etc/arasaac/{lang}.json') as f:
   data = json.load(f)
 
 ss2ara = dd(lambda: dd(set))

@@ -1,6 +1,7 @@
 build
 data
 etc
+*.log
 
 
 slides/*.aux

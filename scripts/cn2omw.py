@@ -12,7 +12,7 @@ import wn
 import json
 from collections import defaultdict as dd
 
-cndir = '.' #Chainnet directory
+cndir = '..' #Chainnet-viz root directory
 
 cn =  dd(lambda: dd(lambda: dd(lambda: dd(str))))
 
@@ -29,7 +29,7 @@ def add_lang(lang):
         #print (s.id, s.metadata()['identifier'])
         skey[s.metadata()['identifier']] = s.id
 
-    with open(f"{cndir}/data/chainnet_simple/chainnet_metaphor.json", "r") as fp:
+    with open(f"{cndir}/etc/ChainNet/data/chainnet_simple/chainnet_metaphor.json", "r") as fp:
         metaphor = json.load(fp)
 
     for e in metaphor['content']:
@@ -38,7 +38,7 @@ def add_lang(lang):
         to_s = e['to_sense']
         cn[lang][w][skey[fr_s]][skey[to_s]] = 'metaphor'
 
-    with open(f"{cndir}/data/chainnet_simple/chainnet_metonymy.json", "r") as fp:
+    with open(f"{cndir}/etc/ChainNet/data/chainnet_simple/chainnet_metonymy.json", "r") as fp:
         metonymy = json.load(fp)
 
     for e in metonymy['content']:
