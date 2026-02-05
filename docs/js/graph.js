@@ -85,6 +85,19 @@ function getArasaacPicture(sense, lemma) {
     return null;
 }
 
+// Tooltip div (created once)
+const tooltip = d3.select("body").append("div")
+    .style("position", "absolute")
+    .style("background", "white")
+    .style("border", "1px solid #ccc")
+    .style("border-radius", "4px")
+    .style("padding", "6px 10px")
+    .style("font-size", "12px")
+    .style("max-width", "300px")
+    .style("box-shadow", "0 2px 6px rgba(0,0,0,0.15)")
+    .style("pointer-events", "none")
+    .style("opacity", 0);
+
 // Initialize SVG
 function initializeSVG() {
     d3.select("#container").style("width", "100%").style("overflow", "auto");
@@ -156,12 +169,23 @@ function createNodesAndLinks(svg, data) {
         if (!sense) {
             g.append("text").attr("text-anchor", "middle").attr("y", 0)
                 .attr("font-weight", "bold").attr("font-size", 12).text(lemma);
-            g.append("title").text(lemma);
             continue;
         }
 
-        // Tooltip with full definition
-        g.append("title").text(`${sense.synonyms.join(", ")}\n${sense.definition}`);
+        // Tooltip on hover
+        g.on("mouseenter", (e) => {
+            tooltip.html(`<em>${sense.synonyms.join(", ")}</em><br>${sense.definition}`)
+                .style("opacity", 1)
+                .style("left", (e.pageX + 12) + "px")
+                .style("top", (e.pageY - 10) + "px");
+        })
+        .on("mousemove", (e) => {
+            tooltip.style("left", (e.pageX + 12) + "px")
+                .style("top", (e.pageY - 10) + "px");
+        })
+        .on("mouseleave", () => {
+            tooltip.style("opacity", 0);
+        });
 
         // Clipped content group
         const content = g.append("g").attr("clip-path", `url(#clip-${ni})`);
