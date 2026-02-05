@@ -129,6 +129,16 @@ function createNodesAndLinks(svg, data) {
         .attr("class", "node-group").style("cursor", "pointer")
         .on("click", (e, d) => window.open(getOEWNUrl(d.id), '_blank'));
 
+    // Add clipPath definitions for each node
+    const defs = svg.select("defs");
+    nodesData.forEach((n, i) => {
+        defs.append("clipPath").attr("id", `clip-${i}`)
+            .append("rect")
+            .attr("x", -boxWidth/2).attr("y", -boxHeight/2)
+            .attr("width", boxWidth).attr("height", boxHeight)
+            .attr("rx", 10).attr("ry", 10);
+    });
+
     node.append("rect")
         .attr("width", boxWidth).attr("height", boxHeight)
         .attr("x", -boxWidth/2).attr("y", -boxHeight/2)
@@ -137,7 +147,8 @@ function createNodesAndLinks(svg, data) {
             ? (incomingLinks[d.id] === "metaphor" ? COLOR_METAPHOR : COLOR_METONYMY) : "black");
 
     // Populate nodes with sense data
-    for (const n of nodesData) {
+    for (let ni = 0; ni < nodesData.length; ni++) {
+        const n = nodesData[ni];
         const g = node.filter(d => d.id === n.id);
         const sense = getSenseData(n.id);
         const lemma = lemmaFromSenseKey(n.id);
@@ -145,20 +156,27 @@ function createNodesAndLinks(svg, data) {
         if (!sense) {
             g.append("text").attr("text-anchor", "middle").attr("y", 0)
                 .attr("font-weight", "bold").attr("font-size", 12).text(lemma);
+            g.append("title").text(lemma);
             continue;
         }
+
+        // Tooltip with full definition
+        g.append("title").text(`${sense.synonyms.join(", ")}\n${sense.definition}`);
+
+        // Clipped content group
+        const content = g.append("g").attr("clip-path", `url(#clip-${ni})`);
 
         // Picture (top-right corner)
         const pic = getArasaacPicture(sense, lemma);
         if (pic) {
             const imgX = boxWidth/2 - picsize - 5;
             const imgY = -boxHeight/2 + 5;
-            g.append("image").attr("xlink:href", pic.url)
+            content.append("image").attr("xlink:href", pic.url)
                 .attr("width", picsize).attr("height", picsize)
                 .attr("x", imgX).attr("y", imgY);
             if (pic.indirect) {
                 // Dashed border to indicate image is from a hypernym
-                g.append("rect")
+                content.append("rect")
                     .attr("x", imgX).attr("y", imgY)
                     .attr("width", picsize).attr("height", picsize)
                     .attr("fill", "none")
@@ -173,7 +191,7 @@ function createNodesAndLinks(svg, data) {
         const synLines = wrapText(sense.synonyms.join(", "), synWidth);
         let yPos = -boxHeight/2 + textPadding + 10;
         synLines.forEach((line, i) => {
-            g.append("text").attr("x", -boxWidth/2 + textPadding)
+            content.append("text").attr("x", -boxWidth/2 + textPadding)
                 .attr("y", yPos + i * 14)
                 .attr("font-weight", "bold").attr("font-size", 12).text(line);
         });
@@ -182,7 +200,7 @@ function createNodesAndLinks(svg, data) {
         // Definition (below synonyms)
         const defLines = wrapText(sense.definition, boxWidth - 2 * textPadding);
         defLines.forEach((line, i) => {
-            g.append("text").attr("x", -boxWidth/2 + textPadding)
+            content.append("text").attr("x", -boxWidth/2 + textPadding)
                 .attr("y", yPos + i * 12).attr("font-size", 10).text(line);
         });
     }
