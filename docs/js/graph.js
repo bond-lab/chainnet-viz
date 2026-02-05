@@ -72,12 +72,12 @@ function arasaacUrlFromIli(ili, lemma) {
 // Get ARASAAC picture, with hypernym fallback
 // Returns { url, indirect } where indirect=true means it's from a hypernym
 function getArasaacPicture(sense, lemma) {
-    const direct = arasaacUrlFromIli(sense.ili, lemma);
+    const direct = arasaacUrlFromIli(sense.i, lemma);
     if (direct) return { url: direct, indirect: false };
 
     // Try direct hypernym ILIs as fallback
-    if (sense.hypernym_ilis) {
-        for (const hili of sense.hypernym_ilis) {
+    if (sense.h) {
+        for (const hili of sense.h) {
             const fallback = arasaacUrlFromIli(hili, lemma);
             if (fallback) return { url: fallback, indirect: true };
         }
@@ -174,7 +174,7 @@ function createNodesAndLinks(svg, data) {
 
         // Tooltip on hover
         g.on("mouseenter", (e) => {
-            tooltip.html(`<em>${sense.synonyms.join(", ")}</em><br>${sense.definition}`)
+            tooltip.html(`<em>${sense.s.join(", ")}</em><br>${sense.d}`)
                 .style("opacity", 1)
                 .style("left", (e.pageX + 12) + "px")
                 .style("top", (e.pageY - 10) + "px");
@@ -212,7 +212,7 @@ function createNodesAndLinks(svg, data) {
 
         // Synonyms (top-left, leaving room for picture)
         const synWidth = pic ? boxWidth - picsize - 20 : boxWidth - 2 * textPadding;
-        const synLines = wrapText(sense.synonyms.join(", "), synWidth);
+        const synLines = wrapText(sense.s.join(", "), synWidth);
         let yPos = -boxHeight/2 + textPadding + 10;
         synLines.forEach((line, i) => {
             content.append("text").attr("x", -boxWidth/2 + textPadding)
@@ -222,7 +222,7 @@ function createNodesAndLinks(svg, data) {
         yPos += synLines.length * 14 + 8;
 
         // Definition (below synonyms)
-        const defLines = wrapText(sense.definition, boxWidth - 2 * textPadding);
+        const defLines = wrapText(sense.d, boxWidth - 2 * textPadding);
         defLines.forEach((line, i) => {
             content.append("text").attr("x", -boxWidth/2 + textPadding)
                 .attr("y", yPos + i * 12).attr("font-size", 10).text(line);

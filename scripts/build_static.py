@@ -83,19 +83,16 @@ def build_senses_json(all_sense_keys):
             sense = en.sense(wn_sk)
             if sense:
                 synset = sense.synset()
+                # Use short keys: d=definition, s=synonyms, i=ili, h=hypernym_ilis
                 entry = {
-                    'definition': synset.definition() or '',
-                    'synonyms': [s.word().lemma() for s in synset.senses()],
-                    'ili': synset.ili.id if synset.ili else '',
-                    'id': synset.id
+                    'd': synset.definition() or '',
+                    's': [s.word().lemma() for s in synset.senses()],
+                    'i': synset.ili.id if synset.ili else '',
                 }
                 # Add direct hypernym ILIs for image fallback
-                hyper_ilis = []
-                for h in synset.hypernyms():
-                    if h.ili:
-                        hyper_ilis.append(h.ili.id)
+                hyper_ilis = [h.ili.id for h in synset.hypernyms() if h.ili]
                 if hyper_ilis:
-                    entry['hypernym_ilis'] = hyper_ilis
+                    entry['h'] = hyper_ilis
                 senses[sk] = entry
         except wn.Error:
             # Sense not found
