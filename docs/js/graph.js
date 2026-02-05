@@ -6,8 +6,10 @@ import { boxWidth, boxHeight, wrapText } from './helpers.js';
 // Color constants
 const COLOR_METONYMY = "#FE6F5E";
 const COLOR_METAPHOR = "#9B30FF";
-const LABEL_METAPHOR = "meta";
-const LABEL_METONYMY = "meto";
+const SYMBOL_METAPHOR = "\u21DD";  // ⇝
+const SYMBOL_METONYMY = "\u21A6";  // ↦
+const TOOLTIP_METAPHOR = `<b>\u21DD Metaphor</b><br>A figure of speech in which an expression is used to refer to something that it does not literally denote in order to suggest a similarity`;
+const TOOLTIP_METONYMY = `<b>\u21A6 Metonymy</b><br>Substituting the name of an attribute or feature for the name of the thing itself (as in \u2018they counted heads\u2019)`;
 
 // SVG dimensions
 const width = 1200, height = 800;
@@ -130,9 +132,24 @@ function createNodesAndLinks(svg, data) {
         .attr("stroke", d => d.type === "M" ? COLOR_METAPHOR : COLOR_METONYMY)
         .attr("marker-end", d => `url(#${d.type}-arrow)`);
 
+    // Link symbols (⇝ for metaphor, ↦ for metonymy) — tooltip on hover
     svg.selectAll(".link-label").data(linksData).enter().append("text")
-        .attr("class", "link-label").attr("font-size", 12).attr("fill", "gray")
-        .text(d => d.type === "M" ? LABEL_METAPHOR : LABEL_METONYMY);
+        .attr("class", "link-label").attr("font-size", 18).attr("font-weight", "bold")
+        .attr("text-anchor", "middle").attr("dominant-baseline", "central")
+        .attr("fill", d => d.type === "M" ? COLOR_METAPHOR : COLOR_METONYMY)
+        .style("cursor", "default")
+        .text(d => d.type === "M" ? SYMBOL_METAPHOR : SYMBOL_METONYMY)
+        .on("mouseenter", (e, d) => {
+            tooltip.html(d.type === "M" ? TOOLTIP_METAPHOR : TOOLTIP_METONYMY)
+                .style("opacity", 1)
+                .style("left", (e.pageX + 12) + "px")
+                .style("top", (e.pageY - 10) + "px");
+        })
+        .on("mousemove", (e) => {
+            tooltip.style("left", (e.pageX + 12) + "px")
+                .style("top", (e.pageY - 10) + "px");
+        })
+        .on("mouseleave", () => tooltip.style("opacity", 0));
 
     const incomingLinks = {};
     linksData.forEach(l => { if (!incomingLinks[l.target.id]) incomingLinks[l.target.id] = l.type; });
@@ -307,12 +324,12 @@ function startSimulation(nodesData, linksData, svg) {
     const pad = 10;
     const margin = boxWidth / 2 + pad;
 
-    // Tighter spacing so nodes cluster together
+    // Spacing: wide enough to read the link symbols between nodes
     const rowRange = maxRow - minRow || 1;
     const colRange = maxCol - minCol || 1;
-    const verticalSpacing  = Math.min(boxHeight + 40,
+    const verticalSpacing  = Math.min(boxHeight + 60,
         (height - topMargin - boxHeight - 2 * pad) / rowRange);
-    const horizontalSpacing = Math.min(boxWidth + 30,
+    const horizontalSpacing = Math.min(boxWidth + 50,
         (width - boxWidth - 2 * pad) / colRange);
 
     // Anchor grid from top-left so root sits upper-left and the
@@ -327,6 +344,21 @@ function startSimulation(nodesData, linksData, svg) {
         d.x = d.targetX;
         d.y = d.targetY;
     });
+
+    // Dynamic viewBox: shrink SVG to fit actual content
+    const contentPad = 40;
+    let vbMinX = Infinity, vbMaxX = -Infinity, vbMaxY = -Infinity;
+    nodesData.forEach(d => {
+        vbMinX = Math.min(vbMinX, d.targetX - boxWidth / 2);
+        vbMaxX = Math.max(vbMaxX, d.targetX + boxWidth / 2);
+        vbMaxY = Math.max(vbMaxY, d.targetY + boxHeight / 2);
+    });
+    const vbX = vbMinX - contentPad;
+    const vbW = vbMaxX - vbMinX + 2 * contentPad;
+    const vbH = vbMaxY + contentPad;
+    svg.attr("viewBox", `${vbX} 0 ${vbW} ${vbH}`)
+       .attr("width", vbW).attr("height", vbH);
+    svg.select(".graph-title").attr("x", vbX + vbW / 2);
 
     // Custom force that pulls every node toward its grid target
     function forceHierarchy(alpha) {
@@ -344,17 +376,32 @@ function startSimulation(nodesData, linksData, svg) {
         .force("collision", d3.forceCollide().radius(
             Math.sqrt((boxWidth/2)**2 + (boxHeight/2)**2) + 5));
 
+    const clampMinX = vbX + boxWidth / 2 + contentPad;
+    const clampMaxX = vbX + vbW - boxWidth / 2 - contentPad;
+    const clampMinY = topMargin + boxHeight / 2;
+    const clampMaxY = vbH - boxHeight / 2 - contentPad;
+
     simulation.on("tick", () => {
         nodesData.forEach(d => {
-            d.x = Math.max(margin, Math.min(width - margin, d.x));
-            d.y = Math.max(topMargin + boxHeight/2, Math.min(height - boxHeight/2 - pad, d.y));
+            d.x = Math.max(clampMinX, Math.min(clampMaxX, d.x));
+            d.y = Math.max(clampMinY, Math.min(clampMaxY, d.y));
         });
         svg.selectAll(".link")
             .attr("x1", d => d.source.x).attr("y1", d => d.source.y)
             .attr("x2", d => d.target.x).attr("y2", d => d.target.y);
         svg.selectAll(".link-label")
-            .attr("x", d => (d.source.x + d.target.x)/2)
-            .attr("y", d => (d.source.y + d.target.y)/2);
+            .attr("x", d => {
+                const dx = d.target.x - d.source.x, dy = d.target.y - d.source.y;
+                const len = Math.sqrt(dx * dx + dy * dy) || 1;
+                const side = d.type === "N" ? -1 : 1;
+                return (d.source.x + d.target.x) / 2 + side * (-dy / len) * 14;
+            })
+            .attr("y", d => {
+                const dx = d.target.x - d.source.x, dy = d.target.y - d.source.y;
+                const len = Math.sqrt(dx * dx + dy * dy) || 1;
+                const side = d.type === "N" ? -1 : 1;
+                return (d.source.y + d.target.y) / 2 + side * (dx / len) * 14;
+            });
         svg.selectAll(".node-group").attr("transform", d => `translate(${d.x},${d.y})`);
     });
 
@@ -389,8 +436,9 @@ async function updateVisualization(lemma) {
         return;
     }
 
-    // Title inside SVG
-    svg.append("text").attr("x", width/2).attr("y", 25)
+    // Title inside SVG (repositioned by startSimulation after viewBox is computed)
+    svg.append("text").attr("class", "graph-title")
+        .attr("x", width/2).attr("y", 25)
         .attr("text-anchor", "middle").attr("font-size", 18).attr("font-weight", "bold")
         .text(`Tropes for ${lemma}`);
 

@@ -14,6 +14,20 @@ This mirrors how linguists typically sketch these relations: similarity
 (metaphor) as a vertical chain of meaning shifts, contiguity (metonymy)
 as a sideways extension.
 
+## Link appearance
+
+Links are visually distinguished in two ways:
+
+| Cue       | Metaphor          | Metonymy           |
+|-----------|--------------------|---------------------|
+| Colour    | purple (`#9B30FF`) | red-orange (`#FE6F5E`) |
+| Symbol    | ⇝                 | ↦                  |
+
+Symbols are rendered in bold at 18 px and positioned *beside* the link
+(perpendicular offset) rather than on top of it, so they never obscure
+the line.  Hovering near a link shows a tooltip with the trope name and
+its OEWN definition.
+
 ## Root anchoring
 
 The grid is anchored in the upper-left of the SVG so the root sense (no
@@ -36,9 +50,15 @@ nodes into their final places.  It combines:
 
 ## Clustering
 
-Spacing is capped (`boxHeight + 40` vertically, `boxWidth + 30`
+Spacing is capped (`boxHeight + 60` vertically, `boxWidth + 50`
 horizontally) so that even large graphs stay clustered rather than
 filling the entire viewport.
+
+## Dynamic viewBox
+
+The SVG viewBox is computed from the actual node target positions (plus
+40 px padding) so the bounding box is always just a little larger than
+the content.
 
 ## Transparency
 
