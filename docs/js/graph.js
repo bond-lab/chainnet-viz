@@ -155,7 +155,7 @@ function createNodesAndLinks(svg, data) {
     node.append("rect")
         .attr("width", boxWidth).attr("height", boxHeight)
         .attr("x", -boxWidth/2).attr("y", -boxHeight/2)
-        .attr("fill", "white").attr("stroke-width", 2).attr("rx", 10).attr("ry", 10)
+        .attr("fill", "rgba(255,255,255,0.9)").attr("stroke-width", 2).attr("rx", 10).attr("ry", 10)
         .attr("stroke", d => incomingLinks[d.id]
             ? (incomingLinks[d.id] === "M" ? COLOR_METAPHOR : COLOR_METONYMY) : "black");
 
@@ -232,130 +232,117 @@ function createNodesAndLinks(svg, data) {
     return { node, nodesData, linksData };
 }
 
-// Compute hierarchical layout: depths and initial x-positions to reduce crossings
+// Layout design: see docs/LAYOUT.md for rationale.
 function computeLayout(nodesData, linksData) {
-    const nodeMap = new Map(nodesData.map(n => [n.id, n]));
     const targets = new Set(linksData.map(l => l.target.id));
 
-    // Build adjacency
+    // Build adjacency with link types
     const children = new Map();
-    const parents = new Map();
     linksData.forEach(l => {
         const sid = l.source.id, tid = l.target.id;
         if (!children.has(sid)) children.set(sid, []);
-        children.get(sid).push(tid);
-        if (!parents.has(tid)) parents.set(tid, []);
-        parents.get(tid).push(sid);
+        children.get(sid).push({ id: tid, type: l.type });
     });
 
-    // BFS to compute depths
-    const depth = new Map();
+    // BFS to assign grid positions
+    const pos = new Map();
     const roots = nodesData.filter(n => !targets.has(n.id));
-    const queue = roots.map(n => [n.id, 0]);
-    while (queue.length) {
-        const [id, d] = queue.shift();
-        if (depth.has(id)) continue;
-        depth.set(id, d);
-        (children.get(id) || []).forEach(cid => {
-            if (!depth.has(cid)) queue.push([cid, d + 1]);
+    roots.forEach((n, i) => pos.set(n.id, { row: 0, col: i }));
+
+    const queue = [...roots.map(n => n.id)];
+    let qi = 0;
+    while (qi < queue.length) {
+        const id = queue[qi++];
+        const { row: r, col: c } = pos.get(id);
+        const ch = (children.get(id) || []).filter(x => !pos.has(x.id));
+        const metCh  = ch.filter(x => x.type === "M");
+        const metoCh = ch.filter(x => x.type === "N");
+
+        // Metaphor children: below parent (row + 1), spread cols if several
+        metCh.forEach((child, i) => {
+            const offset = (i - (metCh.length - 1) / 2) * 0.8;
+            pos.set(child.id, { row: r + 1, col: c + offset });
+            queue.push(child.id);
         });
-    }
-    const maxD = Math.max(0, ...depth.values());
-    nodesData.forEach(n => { if (!depth.has(n.id)) depth.set(n.id, maxD + 1); });
 
-    // Group nodes by depth level
-    const levels = new Map();
-    nodesData.forEach(n => {
-        const d = depth.get(n.id);
-        if (!levels.has(d)) levels.set(d, []);
-        levels.get(d).push(n);
-    });
-
-    // Barycenter heuristic: order nodes at each level by mean x of parents
-    // First pass: assign initial x by order within level
-    const maxLevel = Math.max(...levels.keys());
-    const xPos = new Map();
-
-    // Roots get evenly spaced positions
-    const rootNodes = levels.get(0) || [];
-    rootNodes.forEach((n, i) => {
-        xPos.set(n.id, (i + 1) / (rootNodes.length + 1));
-    });
-
-    // Subsequent levels: barycenter of parents
-    for (let d = 1; d <= maxLevel; d++) {
-        const lvl = levels.get(d) || [];
-        lvl.forEach(n => {
-            const pars = parents.get(n.id) || [];
-            if (pars.length > 0) {
-                const mean = pars.reduce((s, p) => s + (xPos.get(p) || 0.5), 0) / pars.length;
-                xPos.set(n.id, mean);
-            } else {
-                xPos.set(n.id, 0.5);
-            }
-        });
-        // Re-order to avoid overlaps: sort by barycenter, then space evenly
-        lvl.sort((a, b) => (xPos.get(a.id) || 0) - (xPos.get(b.id) || 0));
-        lvl.forEach((n, i) => {
-            xPos.set(n.id, (i + 1) / (lvl.length + 1));
+        // Metonymy children: beside parent (col + 1), spread rows if several
+        metoCh.forEach((child, i) => {
+            const offset = (i - (metoCh.length - 1) / 2) * 0.8;
+            pos.set(child.id, { row: r + offset, col: c + 1 });
+            queue.push(child.id);
         });
     }
 
-    // Second pass (bottom-up) to refine parent positions based on children
-    for (let d = maxLevel - 1; d >= 0; d--) {
-        const lvl = levels.get(d) || [];
-        lvl.forEach(n => {
-            const ch = children.get(n.id) || [];
-            if (ch.length > 0) {
-                const mean = ch.reduce((s, c) => s + (xPos.get(c) || 0.5), 0) / ch.length;
-                // Blend with current position
-                xPos.set(n.id, (xPos.get(n.id) + mean) / 2);
-            }
-        });
-        lvl.sort((a, b) => (xPos.get(a.id) || 0) - (xPos.get(b.id) || 0));
-        lvl.forEach((n, i) => {
-            xPos.set(n.id, (i + 1) / (lvl.length + 1));
-        });
+    // Handle any unvisited nodes
+    nodesData.forEach(n => { if (!pos.has(n.id)) pos.set(n.id, { row: 0, col: 0 }); });
+
+    // Guarantee roots (row 0) stay above every other node: if any
+    // non-root ended up at row <= 0 (via metonymy spread), shift all
+    // non-root rows down so the smallest is at least 0.5.
+    const rootIds = new Set(roots.map(n => n.id));
+    let minNonRoot = Infinity;
+    for (const [id, p] of pos) {
+        if (!rootIds.has(id)) minNonRoot = Math.min(minNonRoot, p.row);
+    }
+    if (Number.isFinite(minNonRoot) && minNonRoot < 0.5) {
+        const shift = 0.5 - minNonRoot;
+        for (const [id, p] of pos) {
+            if (!rootIds.has(id)) p.row += shift;
+        }
     }
 
-    return { depth, xPos, maxDepth: maxD };
+    let minRow = Infinity, maxRow = -Infinity, minCol = Infinity, maxCol = -Infinity;
+    for (const { row: r, col: c } of pos.values()) {
+        minRow = Math.min(minRow, r); maxRow = Math.max(maxRow, r);
+        minCol = Math.min(minCol, c); maxCol = Math.max(maxCol, c);
+    }
+
+    return { pos, minRow, maxRow, minCol, maxCol };
 }
 
-// Force simulation with hierarchical top-down layout
+// Force simulation with 2-D grid layout (metaphor ↕, metonymy ↔)
 function startSimulation(nodesData, linksData, svg) {
-    const { depth, xPos, maxDepth } = computeLayout(nodesData, linksData);
-    const topMargin = 60; // room for title
+    const { pos, minRow, maxRow, minCol, maxCol } = computeLayout(nodesData, linksData);
+    const topMargin = 60;
     const pad = 10;
     const margin = boxWidth / 2 + pad;
 
-    // Compute target positions
-    const usableHeight = height - topMargin - boxHeight;
-    const levelSpacing = maxDepth > 0 ? usableHeight / maxDepth : 0;
-    const usableWidth = width - 2 * margin;
+    // Tighter spacing so nodes cluster together
+    const rowRange = maxRow - minRow || 1;
+    const colRange = maxCol - minCol || 1;
+    const verticalSpacing  = Math.min(boxHeight + 40,
+        (height - topMargin - boxHeight - 2 * pad) / rowRange);
+    const horizontalSpacing = Math.min(boxWidth + 30,
+        (width - boxWidth - 2 * pad) / colRange);
+
+    // Anchor grid from top-left so root sits upper-left and the
+    // graph grows rightward (metonymy) and downward (metaphor).
+    const originX = margin + 20;
+    const originY = topMargin + boxHeight / 2 + 10;
 
     nodesData.forEach(d => {
-        d.targetY = topMargin + boxHeight / 2 + depth.get(d.id) * levelSpacing;
-        d.targetX = margin + xPos.get(d.id) * usableWidth;
-        // Set initial positions near targets to speed up convergence
+        const { row: r, col: c } = pos.get(d.id);
+        d.targetX = originX + (c - minCol) * horizontalSpacing;
+        d.targetY = originY + (r - minRow) * verticalSpacing;
         d.x = d.targetX;
         d.y = d.targetY;
     });
 
-    // Custom forces for hierarchical positioning
+    // Custom force that pulls every node toward its grid target
     function forceHierarchy(alpha) {
-        const yStrength = 0.8;
-        const xStrength = 0.3;
+        const strength = 0.8;
         nodesData.forEach(d => {
-            d.vy += (d.targetY - d.y) * yStrength * alpha;
-            d.vx += (d.targetX - d.x) * xStrength * alpha;
+            d.vx += (d.targetX - d.x) * strength * alpha;
+            d.vy += (d.targetY - d.y) * strength * alpha;
         });
     }
 
     const simulation = d3.forceSimulation(nodesData)
-        .force("link", d3.forceLink(linksData).id(d => d.id).distance(180).strength(0.1))
-        .force("charge", d3.forceManyBody().strength(-200))
+        .force("link", d3.forceLink(linksData).id(d => d.id).distance(150).strength(0.1))
+        .force("charge", d3.forceManyBody().strength(-100))
         .force("hierarchy", forceHierarchy)
-        .force("collision", d3.forceCollide().radius(Math.sqrt((boxWidth/2)**2 + (boxHeight/2)**2) + 10));
+        .force("collision", d3.forceCollide().radius(
+            Math.sqrt((boxWidth/2)**2 + (boxHeight/2)**2) + 5));
 
     simulation.on("tick", () => {
         nodesData.forEach(d => {
