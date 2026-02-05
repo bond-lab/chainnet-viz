@@ -44,7 +44,7 @@ def build_chainnet_json():
         lemma = entry['wordform']
         from_sk = entry['from_sense']
         to_sk = entry['to_sense']
-        chainnet[lemma][from_sk][to_sk] = 'metaphor'
+        chainnet[lemma][from_sk][to_sk] = 'M'
         all_sense_keys.add(from_sk)
         all_sense_keys.add(to_sk)
 
@@ -57,7 +57,7 @@ def build_chainnet_json():
         lemma = entry['wordform']
         from_sk = entry['from_sense']
         to_sk = entry['to_sense']
-        chainnet[lemma][from_sk][to_sk] = 'metonymy'
+        chainnet[lemma][from_sk][to_sk] = 'N'
         all_sense_keys.add(from_sk)
         all_sense_keys.add(to_sk)
 

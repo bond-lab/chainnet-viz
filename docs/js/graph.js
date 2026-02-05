@@ -106,12 +106,12 @@ function initializeSVG() {
         .attr("viewBox", `0 0 ${width} ${height}`);
 
     svg.append("defs").selectAll("marker")
-        .data(["metaphor", "metonymy"]).enter().append("marker")
+        .data(["M", "N"]).enter().append("marker")
         .attr("id", d => `${d}-arrow`)
         .attr("viewBox", "0 -5 10 10").attr("refX", 100).attr("refY", 0)
         .attr("markerWidth", 6).attr("markerHeight", 6).attr("orient", "auto")
         .append("path").attr("d", "M0,-5L10,0L0,5")
-        .attr("fill", d => d === "metaphor" ? COLOR_METAPHOR : COLOR_METONYMY);
+        .attr("fill", d => d === "M" ? COLOR_METAPHOR : COLOR_METONYMY);
 
     return svg;
 }
@@ -127,12 +127,12 @@ function createNodesAndLinks(svg, data) {
     // Draw links
     svg.selectAll(".link").data(linksData).enter().append("line")
         .attr("class", "link").attr("stroke-width", 2)
-        .attr("stroke", d => d.type === "metaphor" ? COLOR_METAPHOR : COLOR_METONYMY)
+        .attr("stroke", d => d.type === "M" ? COLOR_METAPHOR : COLOR_METONYMY)
         .attr("marker-end", d => `url(#${d.type}-arrow)`);
 
     svg.selectAll(".link-label").data(linksData).enter().append("text")
         .attr("class", "link-label").attr("font-size", 12).attr("fill", "gray")
-        .text(d => d.type === "metaphor" ? LABEL_METAPHOR : LABEL_METONYMY);
+        .text(d => d.type === "M" ? LABEL_METAPHOR : LABEL_METONYMY);
 
     const incomingLinks = {};
     linksData.forEach(l => { if (!incomingLinks[l.target.id]) incomingLinks[l.target.id] = l.type; });
@@ -157,7 +157,7 @@ function createNodesAndLinks(svg, data) {
         .attr("x", -boxWidth/2).attr("y", -boxHeight/2)
         .attr("fill", "white").attr("stroke-width", 2).attr("rx", 10).attr("ry", 10)
         .attr("stroke", d => incomingLinks[d.id]
-            ? (incomingLinks[d.id] === "metaphor" ? COLOR_METAPHOR : COLOR_METONYMY) : "black");
+            ? (incomingLinks[d.id] === "M" ? COLOR_METAPHOR : COLOR_METONYMY) : "black");
 
     // Populate nodes with sense data
     for (let ni = 0; ni < nodesData.length; ni++) {
