@@ -229,14 +229,26 @@ async function updateVisualization(lemma) {
     const data = getLemmaData(lemma);
 
     if (!data.nodes.length) {
-        d3.select("#title").text(`No data for "${lemma}"`);
-        svg.append("text").attr("x", width/2).attr("y", height/2)
-            .attr("text-anchor", "middle").attr("font-size", 16).attr("fill", "#666")
-            .text(`No metaphor/metonymy data found for "${lemma}"`);
+        // Title
+        svg.append("text").attr("x", width/2).attr("y", 30)
+            .attr("text-anchor", "middle").attr("font-size", 18).attr("font-weight", "bold")
+            .text(`No data for "${lemma}"`);
+        // Clickable link to OEWN
+        const msg = svg.append("a")
+            .attr("href", `https://en-word.net/lemma/${encodeURIComponent(lemma)}`)
+            .attr("target", "_blank");
+        msg.append("text").attr("x", width/2).attr("y", height/2)
+            .attr("text-anchor", "middle").attr("font-size", 16).attr("fill", "#0d6efd")
+            .style("cursor", "pointer")
+            .text(`Look up "${lemma}" in OEWN`);
         return;
     }
 
-    d3.select("#title").text(`Tropes for ${lemma}`);
+    // Title inside SVG
+    svg.append("text").attr("x", width/2).attr("y", 25)
+        .attr("text-anchor", "middle").attr("font-size", 18).attr("font-weight", "bold")
+        .text(`Tropes for ${lemma}`);
+
     const { node, nodesData, linksData } = createNodesAndLinks(svg, data);
     const simulation = startSimulation(nodesData, linksData, svg);
     node.call(drag(simulation));
