@@ -1,5 +1,5 @@
 // ChainNet Visualizer - Static Version
-// Uses en-word.net API for WordNet data
+// Uses pre-built sense data from OEWN (via local wn library)
 
 import { boxWidth, boxHeight, wrapText } from './helpers.js';
 
@@ -16,13 +16,8 @@ const textPadding = 15;
 
 // Global data
 let chainnetData = null;
+let sensesData = null;
 let araasacData = null;
-const oewnCache = new Map(); // Cache OEWN responses by lemma
-
-// Convert ChainNet sense key to OEWN format
-function senseKeyToOEWN(sk) {
-    return sk.replace(/::/g, '..').replace(/:/g, '.');
-}
 
 function lemmaFromSenseKey(sk) {
     return sk.split('%')[0];
@@ -35,11 +30,13 @@ function getOEWNUrl(senseKey) {
 
 // Load static data files
 async function loadData() {
-    const [chainnetResp, araasacResp] = await Promise.all([
+    const [chainnetResp, sensesResp, araasacResp] = await Promise.all([
         fetch('data/chainnet.json'),
+        fetch('data/senses.json'),
         fetch('data/araasac-ili.json')
     ]);
     chainnetData = await chainnetResp.json();
+    sensesData = await sensesResp.json();
     araasacData = await araasacResp.json();
 }
 
@@ -59,47 +56,33 @@ function getLemmaData(lemma) {
     return { nodes: Array.from(senses), links };
 }
 
-// Fetch OEWN data for a lemma (cached)
-async function fetchOEWNLemma(lemma) {
-    if (oewnCache.has(lemma)) return oewnCache.get(lemma);
-    try {
-        const resp = await fetch(`https://en-word.net/json/lemma/${encodeURIComponent(lemma)}`);
-        if (!resp.ok) return null;
-        const data = await resp.json();
-        oewnCache.set(lemma, data);
-        return data;
-    } catch {
-        return null;
-    }
+// Get sense data from pre-loaded senses.json
+function getSenseData(senseKey) {
+    return sensesData?.[senseKey] || null;
 }
 
-// Get sense data from OEWN
-async function getSenseData(senseKey) {
-    const lemma = lemmaFromSenseKey(senseKey);
-    const oewnSk = senseKeyToOEWN(senseKey);
-    const synsets = await fetchOEWNLemma(lemma);
-    if (!synsets) return null;
-
-    for (const synset of synsets) {
-        for (const entry of synset.lemmas) {
-            if (entry.sense_key === oewnSk) {
-                return {
-                    definition: synset.definition,
-                    synonyms: synset.lemmas.map(l => l.lemma),
-                    ili: synset.ili
-                };
-            }
-        }
-    }
-    return null;
-}
-
-// Get ARASAAC picture URL
-function getArasaacPicture(ili, lemma) {
+// Get ARASAAC picture URL from an ILI
+function arasaacUrlFromIli(ili, lemma) {
     if (!araasacData?.[ili]) return null;
     const iliData = araasacData[ili];
     const araId = iliData[lemma]?.[0] || Object.values(iliData)[0]?.[0];
     return araId ? `https://static.arasaac.org/pictograms/${araId}/${araId}_300.png` : null;
+}
+
+// Get ARASAAC picture, with hypernym fallback
+// Returns { url, indirect } where indirect=true means it's from a hypernym
+function getArasaacPicture(sense, lemma) {
+    const direct = arasaacUrlFromIli(sense.ili, lemma);
+    if (direct) return { url: direct, indirect: false };
+
+    // Try direct hypernym ILIs as fallback
+    if (sense.hypernym_ilis) {
+        for (const hili of sense.hypernym_ilis) {
+            const fallback = arasaacUrlFromIli(hili, lemma);
+            if (fallback) return { url: fallback, indirect: true };
+        }
+    }
+    return null;
 }
 
 // Initialize SVG
@@ -121,16 +104,12 @@ function initializeSVG() {
 }
 
 // Create nodes and links
-async function createNodesAndLinks(svg, data) {
+function createNodesAndLinks(svg, data) {
     const nodesData = data.nodes.map(id => ({ id }));
     const nodeById = new Map(nodesData.map(n => [n.id, n]));
     const linksData = data.links.map(([s, t, type]) => ({
         source: nodeById.get(s), target: nodeById.get(t), type
     })).filter(l => l.source && l.target);
-
-    // Pre-fetch all sense data (one API call per unique lemma)
-    const lemmas = [...new Set(nodesData.map(n => lemmaFromSenseKey(n.id)))];
-    await Promise.all(lemmas.map(l => fetchOEWNLemma(l)));
 
     // Draw links
     svg.selectAll(".link").data(linksData).enter().append("line")
@@ -159,9 +138,8 @@ async function createNodesAndLinks(svg, data) {
 
     // Populate nodes with sense data
     for (const n of nodesData) {
-        const group = svg.select(`.node-group:nth-child(${nodesData.indexOf(n) + linksData.length * 2 + 3})`);
         const g = node.filter(d => d.id === n.id);
-        const sense = await getSenseData(n.id);
+        const sense = getSenseData(n.id);
         const lemma = lemmaFromSenseKey(n.id);
 
         if (!sense) {
@@ -170,28 +148,43 @@ async function createNodesAndLinks(svg, data) {
             continue;
         }
 
-        // Synonyms
-        const synLines = wrapText(sense.synonyms.join(", "), 0.6 * boxWidth - 2 * textPadding);
+        // Picture (top-right corner)
+        const pic = getArasaacPicture(sense, lemma);
+        if (pic) {
+            const imgX = boxWidth/2 - picsize - 5;
+            const imgY = -boxHeight/2 + 5;
+            g.append("image").attr("xlink:href", pic.url)
+                .attr("width", picsize).attr("height", picsize)
+                .attr("x", imgX).attr("y", imgY);
+            if (pic.indirect) {
+                // Dashed border to indicate image is from a hypernym
+                g.append("rect")
+                    .attr("x", imgX).attr("y", imgY)
+                    .attr("width", picsize).attr("height", picsize)
+                    .attr("fill", "none")
+                    .attr("stroke", "#999")
+                    .attr("stroke-width", 1.5)
+                    .attr("stroke-dasharray", "3,2");
+            }
+        }
+
+        // Synonyms (top-left, leaving room for picture)
+        const synWidth = pic ? boxWidth - picsize - 20 : boxWidth - 2 * textPadding;
+        const synLines = wrapText(sense.synonyms.join(", "), synWidth);
+        let yPos = -boxHeight/2 + textPadding + 10;
         synLines.forEach((line, i) => {
             g.append("text").attr("x", -boxWidth/2 + textPadding)
-                .attr("y", -boxHeight/2 + 2*textPadding + i*12)
+                .attr("y", yPos + i * 14)
                 .attr("font-weight", "bold").attr("font-size", 12).text(line);
         });
+        yPos += synLines.length * 14 + 8;
 
-        // Definition
+        // Definition (below synonyms)
         const defLines = wrapText(sense.definition, boxWidth - 2 * textPadding);
         defLines.forEach((line, i) => {
             g.append("text").attr("x", -boxWidth/2 + textPadding)
-                .attr("y", i * 12).attr("font-size", 10).text(line);
+                .attr("y", yPos + i * 12).attr("font-size", 10).text(line);
         });
-
-        // Picture
-        const pic = getArasaacPicture(sense.ili, lemma);
-        if (pic) {
-            g.append("image").attr("xlink:href", pic)
-                .attr("width", picsize).attr("height", picsize)
-                .attr("x", boxWidth/2 - 40 - textPadding).attr("y", -boxHeight/2);
-        }
     }
 
     return { node, nodesData, linksData };
@@ -244,7 +237,7 @@ async function updateVisualization(lemma) {
     }
 
     d3.select("#title").text(`Tropes for ${lemma}`);
-    const { node, nodesData, linksData } = await createNodesAndLinks(svg, data);
+    const { node, nodesData, linksData } = createNodesAndLinks(svg, data);
     const simulation = startSimulation(nodesData, linksData, svg);
     node.call(drag(simulation));
 }

@@ -4,24 +4,30 @@ Build static JSON files for GitHub Pages deployment.
 
 Outputs:
 - docs/data/chainnet.json - ChainNet metaphor/metonymy data with sense keys
-- docs/data/senses.json - Pre-fetched sense data from OEWN
+- docs/data/senses.json - Pre-fetched sense data from OEWN (using local wn library)
 - docs/data/araasac-ili.json - ARASAAC pictogram mappings by ILI
 """
 
 import json
 import os
-import time
-import urllib.request
 from collections import defaultdict
+
+import wn
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(SCRIPT_DIR)
 CHAINNET_DIR = os.path.join(ROOT_DIR, 'etc', 'ChainNet', 'data', 'chainnet_simple')
 OUTPUT_DIR = os.path.join(ROOT_DIR, 'docs', 'data')
 
-# Convert ChainNet sense key to OEWN format
+# Convert ChainNet sense key to OEWN format (for API)
 def sense_key_to_oewn(sk):
     return sk.replace('::', '..').replace(':', '.')
+
+# Convert ChainNet sense key to wn library format
+def sense_key_to_wn(sk):
+    # ChainNet: chestnut%1:13:00:: -> wn: oewn-chestnut__1.13.00..
+    oewn_sk = sk.replace('::', '..').replace(':', '.')
+    return f"oewn-{oewn_sk.replace('%', '__')}"
 
 
 def build_chainnet_json():
@@ -58,53 +64,42 @@ def build_chainnet_json():
     return dict(chainnet), all_sense_keys
 
 
-def fetch_oewn_lemma(lemma):
-    """Fetch lemma data from en-word.net API."""
-    url = f'https://en-word.net/json/lemma/{urllib.parse.quote(lemma)}'
-    try:
-        with urllib.request.urlopen(url, timeout=10) as response:
-            return json.load(response)
-    except Exception as e:
-        print(f"  Error fetching {lemma}: {e}")
-        return None
-
-
 def build_senses_json(all_sense_keys):
-    """Build senses.json by fetching data from OEWN."""
+    """Build senses.json using local wn library."""
     senses = {}
+    en = wn.Wordnet('oewn:2024')
 
-    # Group sense keys by lemma
-    lemma_sks = defaultdict(list)
-    for sk in all_sense_keys:
-        lemma = sk.split('%')[0]
-        lemma_sks[lemma].append(sk)
+    print(f"  Processing {len(all_sense_keys)} sense keys...")
 
-    print(f"  Fetching data for {len(lemma_sks)} lemmas...")
+    for i, sk in enumerate(all_sense_keys):
+        if i % 500 == 0:
+            print(f"  Progress: {i}/{len(all_sense_keys)} senses")
 
-    for i, (lemma, sks) in enumerate(lemma_sks.items()):
-        if i % 100 == 0:
-            print(f"  Progress: {i}/{len(lemma_sks)} lemmas")
+        # Convert ChainNet sense key to wn library format
+        wn_sk = sense_key_to_wn(sk)
 
-        synsets = fetch_oewn_lemma(lemma)
-        if not synsets:
-            continue
-
-        # Match sense keys
-        for sk in sks:
-            oewn_sk = sense_key_to_oewn(sk)
-            for synset in synsets:
-                for lemma_entry in synset.get('lemmas', []):
-                    if lemma_entry.get('sense_key') == oewn_sk:
-                        senses[sk] = {
-                            'definition': synset.get('definition', ''),
-                            'synonyms': [l['lemma'] for l in synset.get('lemmas', [])],
-                            'ili': synset.get('ili', ''),
-                            'id': synset.get('id', '')
-                        }
-                        break
-
-        # Rate limit: 50ms between requests
-        time.sleep(0.05)
+        try:
+            # Look up sense by sense key
+            sense = en.sense(wn_sk)
+            if sense:
+                synset = sense.synset()
+                entry = {
+                    'definition': synset.definition() or '',
+                    'synonyms': [s.word().lemma() for s in synset.senses()],
+                    'ili': synset.ili.id if synset.ili else '',
+                    'id': synset.id
+                }
+                # Add direct hypernym ILIs for image fallback
+                hyper_ilis = []
+                for h in synset.hypernyms():
+                    if h.ili:
+                        hyper_ilis.append(h.ili.id)
+                if hyper_ilis:
+                    entry['hypernym_ilis'] = hyper_ilis
+                senses[sk] = entry
+        except wn.Error:
+            # Sense not found
+            pass
 
     return senses
 
@@ -119,8 +114,6 @@ def copy_araasac_ili():
 
 
 def main():
-    import urllib.parse
-
     # Create output directory
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
@@ -132,8 +125,8 @@ def main():
         json.dump(chainnet, f, separators=(',', ':'))
     print(f"  Wrote {chainnet_path} ({len(chainnet)} lemmas, {len(all_sense_keys)} senses)")
 
-    # Build senses.json from OEWN
-    print("Building senses.json (fetching from en-word.net)...")
+    # Build senses.json from local OEWN
+    print("Building senses.json (using local wn library)...")
     senses = build_senses_json(all_sense_keys)
     senses_path = os.path.join(OUTPUT_DIR, 'senses.json')
     with open(senses_path, 'w') as f:
